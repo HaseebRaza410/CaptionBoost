@@ -1,0 +1,83 @@
+Create a fully responsive, unique, and modern AI-powered web application called CaptionBoost that generates social media captions and hashtags for platforms like Instagram, TikTok, Twitter, LinkedIn, and Facebook. The site must have premium-level UI/UX, sleek animations, and a professional yet playful feel. Use HTML5, CSS3, JavaScript (ES6+), React (Vite), and TailwindCSS for the frontend. All code must be up-to-date, optimized for speed, SEO-friendly, and mobile-first. Include smooth animations using Framer Motion and React Spring.
+
+Add a global Three.js background effect that appears on every page — an elegant, beautiful animated particle system or gradient wave animation with subtle movement, reacting to the mouse cursor for depth and parallax. The background must blend with content readability (use dark/light variants depending on theme). Ensure performance optimization so it doesn’t affect mobile speed.
+
+Add a mouse cursor follower — a smooth trailing glow or particle that follows the cursor, changing color on hover over interactive elements like buttons and links.
+
+Pages & Features
+
+1. Home Page
+
+Eye-catching hero section with a gradient + Three.js particle background and animated text cycling through “Instagram,” “TikTok,” “Twitter,” etc.
+
+Large “Generate Captions Now” button leading to the Tool page.
+
+Feature highlights with icons (AI Caption Generator, Hashtag Optimizer, Trending Ideas).
+
+Testimonials carousel with avatars and ratings.
+
+“How it Works” step-by-step with animations.
+
+Footer with quick links, contact info, and social icons.
+
+2. Tool Page
+
+Central caption generation form with:
+
+Textarea for description prompt.
+
+Platform dropdown.
+
+Tone selector.
+
+Generate button with loading animation.
+
+Results section with copy & regenerate buttons.
+
+Hashtag Generator tab.
+
+Free vs. Pro restrictions with blurred overlays on Pro features.
+
+3. Pricing Page
+
+Modern pricing table with hover effects.
+
+Free, Pro Monthly, Pro Yearly tiers.
+
+FAQ section.
+
+4. Blog Page
+
+SEO-optimized blog listing.
+
+Single blog post template.
+
+5. Additional Pages
+
+About Us, Contact Us (with map), Privacy Policy, Terms of Service.
+
+Global Features
+
+Three.js animated background across all pages.
+
+Cursor follower animation across all pages.
+
+Dark mode toggle with saved preference.
+
+Mobile-friendly nav menu with animations.
+
+SEO tags, fast loading, accessibility compliance.
+
+Glassmorphism and neumorphism effects.
+
+Icon set from Lucide or Heroicons.
+
+Deliver:
+
+Fully functional React + Vite + TailwindCSS + Three.js project.
+
+All pages linked and styled.
+
+Performance-optimized animations.
+
+Clean, commented, production-ready code.
