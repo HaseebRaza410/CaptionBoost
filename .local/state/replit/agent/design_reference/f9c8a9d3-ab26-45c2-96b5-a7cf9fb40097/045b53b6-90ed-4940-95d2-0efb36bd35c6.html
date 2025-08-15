@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CaptionBoost - AI-Powered Social Media Caption Generator</title>
+    <meta name="description" content="Generate engaging social media captions and hashtags for Instagram, TikTok, Twitter, LinkedIn, and Facebook with AI-powered CaptionBoost.">
+    <meta name="keywords" content="AI captions, social media, Instagram, TikTok, Twitter, hashtags, content creation">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- TailwindCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'inter': ['Inter', 'sans-serif'],
+                        'mono': ['JetBrains Mono', 'monospace']
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s ease-in-out infinite',
+                        'bounce-slow': 'bounce 3s ease-in-out infinite',
+                        'spin-slow': 'spin 8s linear infinite'
+                    },
+                    backdropBlur: {
+                        'xs': '2px'
+                    },
+                    colors: {
+                        'glass': 'rgba(255, 255, 255, 0.1)',
+                        'glass-dark': 'rgba(0, 0, 0, 0.1)'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <style>
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        #cursor-follower {
+            pointer-events: none;
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.8) 0%, rgba(139, 92, 246, 0.4) 100%);
+            mix-blend-mode: screen;
+            z-index: 9999;
+            transition: transform 0.1s ease-out, background 0.3s ease;
+        }
+        
+        .cursor-hover {
+            transform: scale(2) !important;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.8) 0%, rgba(6, 182, 212, 0.4) 100%) !important;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .neumorphism {
+            background: #f8fafc;
+            box-shadow: 20px 20px 60px #d1d9e6, -20px -20px 60px #ffffff;
+        }
+        
+        .neumorphism-dark {
+            background: #1e293b;
+            box-shadow: 20px 20px 60px #0f172a, -20px -20px 60px #2c3e50;
+        }
+        
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .typing-animation {
+            border-right: 2px solid #6366f1;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { border-color: transparent; }
+            51%, 100% { border-color: #6366f1; }
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+</head>
+<body class="font-inter bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 text-slate-900 dark:text-slate-100 transition-colors duration-300">
+    
+    <!-- Cursor Follower -->
+    <div id="cursor-follower"></div>
+    
+    <!-- Three.js Canvas -->
+    <canvas id="three-canvas"></canvas>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass dark:glass-dark">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <!-- Logo -->
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center">
+                        <i data-lucide="zap" class="text-white w-5 h-5"></i>
+                    </div>
+                    <span class="text-xl font-bold gradient-text">CaptionBoost</span>
+                </div>
+                
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#home" class="nav-link text-sm font-medium hover:text-indigo-600 transition-colors">Home</a>
+                    <a href="#tool" class="nav-link text-sm font-medium hover:text-indigo-600 transition-colors">Tool</a>
+                    <a href="#pricing" class="nav-link text-sm font-medium hover:text-indigo-600 transition-colors">Pricing</a>
+                    <a href="#blog" class="nav-link text-sm font-medium hover:text-indigo-600 transition-colors">Blog</a>
+                    <a href="#about" class="nav-link text-sm font-medium hover:text-indigo-600 transition-colors">About</a>
+                </div>
+                
+                <!-- CTA & Theme Toggle -->
+                <div class="flex items-center space-x-4">
+                    <button id="theme-toggle" class="p-2 rounded-lg glass dark:glass-dark hover:scale-110 transition-transform">
+                        <i data-lucide="sun" class="w-5 h-5 dark:hidden"></i>
+                        <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    </button>
+                    <button class="hidden sm:block bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:shadow-lg hover:scale-105 transition-all duration-300">
+                        Get Started
+                    </button>
+                    <button id="mobile-menu-toggle" class="md:hidden p-2 rounded-lg">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="md:hidden hidden glass dark:glass-dark border-t border-white/20">
+            <div class="container mx-auto px-4 py-4 space-y-2">
+                <a href="#home" class="block py-2 text-sm font-medium">Home</a>
+                <a href="#tool" class="block py-2 text-sm font-medium">Tool</a>
+                <a href="#pricing" class="block py-2 text-sm font-medium">Pricing</a>
+                <a href="#blog" class="block py-2 text-sm font-medium">Blog</a>
+                <a href="#about" class="block py-2 text-sm font-medium">About</a>
+                <button class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium mt-4">
+                    Get Started
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Home Section -->
+    <section id="home" class="min-h-screen flex items-center justify-center pt-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-4xl mx-auto">
+                <!-- Hero Content -->
+                <div class="mb-8">
+                    <h1 class="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight">
+                        Generate Amazing Captions for
+                        <span id="typing-text" class="gradient-text typing-animation block mt-2">Instagram</span>
+                    </h1>
+                    <p class="text-xl md:text-2xl text-slate-600 dark:text-slate-300 mb-8 max-w-3xl mx-auto leading-relaxed">
+                        AI-powered caption generator that creates engaging content for all your social media platforms. 
+                        Boost engagement with perfect captions and trending hashtags.
+                    </p>
+                </div>
+                
+                <!-- CTA Buttons -->
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
+                    <button class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-8 py-4 rounded-xl text-lg font-semibold hover:shadow-2xl hover:shadow-indigo-500/25 hover:scale-105 transition-all duration-300 flex items-center space-x-2">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>Generate Captions Now</span>
+                    </button>
+                    <button class="glass dark:glass-dark px-8 py-4 rounded-xl text-lg font-semibold hover:scale-105 transition-all duration-300 flex items-center space-x-2">
+                        <i data-lucide="play-circle" class="w-5 h-5"></i>
+                        <span>Watch Demo</span>
+                    </button>
+                </div>
+                
+                <!-- Trust Indicators -->
+                <div class="flex justify-center items-center space-x-8 opacity-60">
+                    <div class="text-sm">10K+ Happy Users</div>
+                    <div class="w-1 h-1 bg-current rounded-full"></div>
+                    <div class="text-sm">1M+ Captions Generated</div>
+                    <div class="w-1 h-1 bg-current rounded-full"></div>
+                    <div class="text-sm">5⭐ Rating</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Features Section -->
+    <section id="features" class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Why Choose CaptionBoost?</h2>
+                <p class="text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+                    Our AI understands your content and creates perfect captions that engage your audience
+                </p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Feature 1 -->
+                <div class="group p-8 rounded-2xl glass dark:glass-dark hover:shadow-xl hover:shadow-indigo-500/10 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <i data-lucide="brain" class="text-white w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-4">AI Caption Generator</h3>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Advanced AI analyzes your content and generates engaging, platform-specific captions that resonate with your audience.
+                    </p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="group p-8 rounded-2xl glass dark:glass-dark hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <i data-lucide="hash" class="text-white w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-4">Smart Hashtag Optimizer</h3>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Get trending, relevant hashtags that increase your reach and engagement across all social media platforms.
+                    </p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="group p-8 rounded-2xl glass dark:glass-dark hover:shadow-xl hover:shadow-cyan-500/10 transition-all duration-300 hover:-translate-y-2">
+                    <div class="w-12 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <i data-lucide="trending-up" class="text-white w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-4">Trending Ideas</h3>
+                    <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Stay ahead of trends with real-time suggestions and content ideas tailored to your niche and audience.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Tool Section -->
+    <section id="tool" class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-4xl mx-auto">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold mb-4">Caption Generator Tool</h2>
+                    <p class="text-xl text-slate-600 dark:text-slate-300">
+                        Describe your content and let AI create the perfect caption
+                    </p>
+                </div>
+                
+                <!-- Tool Interface -->
+                <div class="neumorphism dark:neumorphism-dark rounded-3xl p-8 md:p-12">
+                    <!-- Tab Navigation -->
+                    <div class="flex space-x-1 p-1 glass dark:glass-dark rounded-xl mb-8">
+                        <button class="tab-btn active flex-1 py-3 px-6 rounded-lg bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-medium transition-all duration-300" data-tab="captions">
+                            <i data-lucide="type" class="w-4 h-4 inline mr-2"></i>
+                            Captions
+                        </button>
+                        <button class="tab-btn flex-1 py-3 px-6 rounded-lg font-medium hover:bg-white/10 transition-all duration-300" data-tab="hashtags">
+                            <i data-lucide="hash" class="w-4 h-4 inline mr-2"></i>
+                            Hashtags
+                        </button>
+                    </div>
+                    
+                    <!-- Caption Generator Tab -->
+                    <div id="captions-tab" class="tab-content">
+                        <form class="space-y-6">
+                            <!-- Content Description -->
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Describe your content</label>
+                                <textarea 
+                                    placeholder="E.g., A photo of a sunset at the beach with friends having a bonfire..."
+                                    class="w-full p-4 rounded-xl glass dark:glass-dark border border-white/20 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all resize-none"
+                                    rows="4"
+                                ></textarea>
+                            </div>
+                            
+                            <!-- Platform & Tone -->
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Platform</label>
+                                    <select class="w-full p-4 rounded-xl glass dark:glass-dark border border-white/20 focus:border-indigo-500 outline-none">
+                                        <option>Instagram</option>
+                                        <option>TikTok</option>
+                                        <option>Twitter</option>
+                                        <option>LinkedIn</option>
+                                        <option>Facebook</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Tone</label>
+                                    <select class="w-full p-4 rounded-xl glass dark:glass-dark border border-white/20 focus:border-indigo-500 outline-none">
+                                        <option>Casual & Fun</option>
+                                        <option>Professional</option>
+                                        <option>Inspirational</option>
+                                        <option>Witty & Humorous</option>
+                                        <option>Educational</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <!-- Generate Button -->
+                            <button type="button" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-4 rounded-xl font-semibold hover:shadow-xl hover:shadow-indigo-500/25 transition-all duration-300 flex items-center justify-center space-x-2">
+                                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                                <span>Generate Caption</span>
+                            </button>
+                        </form>
+                        
+                        <!-- Results -->
+                        <div class="mt-8 p-6 glass dark:glass-dark rounded-xl" style="display: none;" id="results">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-lg font-semibold">Generated Caption</h3>
+                                <div class="flex space-x-2">
+                                    <button class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Copy">
+                                        <i data-lucide="copy" class="w-4 h-4"></i>
+                                    </button>
+                                    <button class="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Regenerate">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+                                Golden hour magic with the best crew! 🌅 Nothing beats good friends, warm sand, and the perfect sunset to end an amazing day. Sometimes the best moments are the simple ones. ✨
+                                
+                                #SunsetVibes #BeachDay #Friends #GoldenHour #GoodTimes #Blessed #NatureLovers #BeachLife
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Hashtag Generator Tab -->
+                    <div id="hashtags-tab" class="tab-content hidden">
+                        <form class="space-y-6">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Content Topic</label>
+                                <input 
+                                    type="text"
+                                    placeholder="E.g., fitness, food, travel, fashion..."
+                                    class="w-full p-4 rounded-xl glass dark:glass-dark border border-white/20 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
+                                />
+                            </div>
+                            
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Platform</label>
+                                    <select class="w-full p-4 rounded-xl glass dark:glass-dark border border-white/20 focus:border-indigo-500 outline-none">
+                                        <option>Instagram</option>
+                                        <option>TikTok</option>
+                                        <option>Twitter</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium mb-2">Number of Hashtags</label>
+                                    <select class="w-full p-4 rounded-xl glass dark:glass-dark border border-white/20 focus:border-indigo-500 outline-none">
+                                        <option>10 hashtags</option>
+                                        <option>20 hashtags</option>
+                                        <option>30 hashtags</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <button type="button" class="w-full bg-gradient-to-r from-purple-500 to-pink-600 text-white py-4 rounded-xl font-semibold hover:shadow-xl hover:shadow-purple-500/25 transition-all duration-300 flex items-center justify-center space-x-2">
+                                <i data-lucide="hash" class="w-5 h-5"></i>
+                                <span>Generate Hashtags</span>
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Pro Limitation Overlay -->
+                    <div class="mt-8 p-6 glass dark:glass-dark rounded-xl relative overflow-hidden">
+                        <div class="absolute inset-0 bg-gradient-to-r from-indigo-500/10 to-purple-600/10 backdrop-blur-sm flex items-center justify-center">
+                            <div class="text-center">
+                                <i data-lucide="lock" class="w-8 h-8 mx-auto mb-2 text-indigo-600"></i>
+                                <h3 class="font-semibold mb-1">Pro Feature</h3>
+                                <p class="text-sm text-slate-600 dark:text-slate-300">Upgrade to access unlimited generations</p>
+                                <button class="mt-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                                    Upgrade to Pro
+                                </button>
+                            </div>
+                        </div>
+                        <div class="blur-sm">
+                            <h3 class="text-lg font-semibold mb-3">Advanced Features</h3>
+                            <ul class="space-y-2 text-sm text-slate-600 dark:text-slate-300">
+                                <li>• Unlimited caption generations</li>
+                                <li>• Custom tone and style options</li>
+                                <li>• Bulk content processing</li>
+                                <li>• Analytics and performance tracking</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Choose Your Plan</h2>
+                <p class="text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
+                    Start free and upgrade when you're ready to supercharge your social media
+                </p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <!-- Free Plan -->
+                <div class="pricing-card p-8 rounded-3xl glass dark:glass-dark hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold mb-2">Free</h3>
+                        <div class="text-4xl font-bold mb-4">$0<span class="text-lg font-normal text-slate-500">/month</span></div>
+                        <p class="text-slate-600 dark:text-slate-300">Perfect for getting started</p>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>10 captions per month</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>Basic hashtag generator</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>All social platforms</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="x" class="w-5 h-5 text-slate-400"></i>
+                            <span class="text-slate-400">Custom tones</span>
+                        </li>
+                    </ul>
+                    <button class="w-full border-2 border-indigo-500 text-indigo-600 dark:text-indigo-400 py-3 rounded-xl font-semibold hover:bg-indigo-50 dark:hover:bg-indigo-950 transition-colors">
+                        Get Started Free
+                    </button>
+                </div>
+                
+                <!-- Pro Monthly -->
+                <div class="pricing-card p-8 rounded-3xl bg-gradient-to-b from-indigo-500 to-purple-600 text-white transform scale-105 hover:scale-110 transition-all duration-300 relative">
+                    <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-yellow-400 to-orange-500 text-black px-4 py-1 rounded-full text-sm font-semibold">
+                        Most Popular
+                    </div>
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold mb-2">Pro Monthly</h3>
+                        <div class="text-4xl font-bold mb-4">$19<span class="text-lg font-normal opacity-80">/month</span></div>
+                        <p class="opacity-90">For content creators</p>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-300"></i>
+                            <span>Unlimited captions</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-300"></i>
+                            <span>Advanced hashtag optimizer</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-300"></i>
+                            <span>Custom tones & styles</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-300"></i>
+                            <span>Bulk processing</span>
+                        </li>
+                    </ul>
+                    <button class="w-full bg-white text-indigo-600 py-3 rounded-xl font-semibold hover:shadow-lg transition-all duration-300">
+                        Start Pro Trial
+                    </button>
+                </div>
+                
+                <!-- Pro Yearly -->
+                <div class="pricing-card p-8 rounded-3xl glass dark:glass-dark hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold mb-2">Pro Yearly</h3>
+                        <div class="text-4xl font-bold mb-2">$190<span class="text-lg font-normal text-slate-500">/year</span></div>
+                        <div class="text-sm text-green-600 font-medium mb-2">Save $38/year</div>
+                        <p class="text-slate-600 dark:text-slate-300">Best value for professionals</p>
+                    </div>
+                    <ul class="space-y-3 mb-8">
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>Everything in Pro Monthly</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>Priority support</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>Analytics dashboard</span>
+                        </li>
+                        <li class="flex items-center space-x-3">
+                            <i data-lucide="check" class="w-5 h-5 text-green-500"></i>
+                            <span>API access</span>
+                        </li>
+                    </ul>
+                    <button class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all duration-300">
+                        Choose Yearly
+                    </button>
+                </div>
+            </div>
+            
+            <!-- FAQ -->
+            <div class="mt-20 max-w-3xl mx-auto">
+                <h3 class="text-2xl font-bold text-center mb-8">Frequently Asked Questions</h3>
+                <div class="space-y-4">
+                    <div class="faq-item p-6 glass dark:glass-dark rounded-xl cursor-pointer">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-semibold">How does the AI caption generator work?</h4>
+                            <i data-lucide="chevron-down" class="w-5 h-5 transition-transform"></i>
+                        </div>
+                        <div class="faq-answer mt-3 text-slate-600 dark:text-slate-300 hidden">
+                            Our AI analyzes your content description and creates engaging, platform-specific captions that match your desired tone and style. It uses advanced natural language processing to understand context and generate relevant, engaging content.
+                        </div>
+                    </div>
+                    
+                    <div class="faq-item p-6 glass dark:glass-dark rounded-xl cursor-pointer">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-semibold">Can I cancel my subscription anytime?</h4>
+                            <i data-lucide="chevron-down" class="w-5 h-5 transition-transform"></i>
+                        </div>
+                        <div class="faq-answer mt-3 text-slate-600 dark:text-slate-300 hidden">
+                            Yes, you can cancel your subscription at any time. Your account will remain active until the end of your current billing period.
+                        </div>
+                    </div>
+                    
+                    <div class="faq-item p-6 glass dark:glass-dark rounded-xl cursor-pointer">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-semibold">Which social media platforms are supported?</h4>
+                            <i data-lucide="chevron-down" class="w-5 h-5 transition-transform"></i>
+                        </div>
+                        <div class="faq-answer mt-3 text-slate-600 dark:text-slate-300 hidden">
+                            We support Instagram, TikTok, Twitter, LinkedIn, Facebook, and more. Each platform has specific optimizations for character limits and best practices.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Testimonials Section -->
+    <section class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">What Our Users Say</h2>
+                <p class="text-xl text-slate-600 dark:text-slate-300">
+                    Join thousands of content creators boosting their social media engagement
+                </p>
+            </div>
+            
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Testimonial 1 -->
+                <div class="testimonial-card p-8 glass dark:glass-dark rounded-2xl hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <!-- Profile image of a content creator at their desk with social media analytics on screen -->
+                    <img src="https://pixabay.com/get/g6de75f877d55678d2e612f3c74f3ff89889ec10b04b5ae98726ba2b7bb59204d0870af39470e4c18301052dc70571a3fa874a86ede5c3ecb2a269a4fa77c41c2_1280.jpg" alt="Sarah Johnson - Content Creator" class="w-12 h-12 rounded-full mb-4 object-cover">
+                    <div class="mb-4">
+                        <div class="flex text-yellow-400 mb-2">
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-300 italic">
+                            "CaptionBoost has completely transformed my content creation process. I've seen a 40% increase in engagement since I started using it!"
+                        </p>
+                    </div>
+                    <div>
+                        <div class="font-semibold">Sarah Johnson</div>
+                        <div class="text-sm text-slate-500">@sarahcreates • 50K followers</div>
+                    </div>
+                </div>
+                
+                <!-- Testimonial 2 -->
+                <div class="testimonial-card p-8 glass dark:glass-dark rounded-2xl hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <!-- Professional headshot of a marketing manager in office setting -->
+                    <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=150&h=150" alt="Mike Chen - Marketing Manager" class="w-12 h-12 rounded-full mb-4 object-cover">
+                    <div class="mb-4">
+                        <div class="flex text-yellow-400 mb-2">
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-300 italic">
+                            "As a marketing manager, this tool saves me hours every week. The AI understands different platform requirements perfectly."
+                        </p>
+                    </div>
+                    <div>
+                        <div class="font-semibold">Mike Chen</div>
+                        <div class="text-sm text-slate-500">Marketing Manager • TechCorp</div>
+                    </div>
+                </div>
+                
+                <!-- Testimonial 3 -->
+                <div class="testimonial-card p-8 glass dark:glass-dark rounded-2xl hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                    <!-- Entrepreneur working on laptop in modern cafe setting -->
+                    <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=150&h=150" alt="Emma Wilson - Entrepreneur" class="w-12 h-12 rounded-full mb-4 object-cover">
+                    <div class="mb-4">
+                        <div class="flex text-yellow-400 mb-2">
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-300 italic">
+                            "The hashtag suggestions are spot-on! My posts reach way more people now. This tool is a game-changer for small businesses."
+                        </p>
+                    </div>
+                    <div>
+                        <div class="font-semibold">Emma Wilson</div>
+                        <div class="text-sm text-slate-500">Entrepreneur • @emmastyle</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- How It Works Section -->
+    <section class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">How It Works</h2>
+                <p class="text-xl text-slate-600 dark:text-slate-300">
+                    Generate perfect captions in just three simple steps
+                </p>
+            </div>
+            
+            <div class="max-w-4xl mx-auto">
+                <div class="relative">
+                    <!-- Progress Line -->
+                    <div class="absolute top-16 left-1/2 transform -translate-x-1/2 w-px h-64 bg-gradient-to-b from-indigo-500 to-purple-600 hidden lg:block"></div>
+                    
+                    <div class="space-y-16 lg:space-y-24">
+                        <!-- Step 1 -->
+                        <div class="flex flex-col lg:flex-row items-center gap-8">
+                            <div class="lg:w-1/2">
+                                <div class="flex items-center space-x-4 mb-4">
+                                    <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-xl flex items-center justify-center font-bold text-lg">1</div>
+                                    <h3 class="text-2xl font-bold">Describe Your Content</h3>
+                                </div>
+                                <p class="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    Simply describe what your post is about. Our AI understands context, emotions, and visual elements to create the perfect caption.
+                                </p>
+                            </div>
+                            <div class="lg:w-1/2">
+                                <!-- Person typing content description on laptop with social media content on screen -->
+                                <img src="https://images.unsplash.com/photo-1551650975-87deedd944c3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400" alt="Person describing content for caption generation" class="rounded-2xl shadow-2xl w-full">
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2 -->
+                        <div class="flex flex-col lg:flex-row-reverse items-center gap-8">
+                            <div class="lg:w-1/2">
+                                <div class="flex items-center space-x-4 mb-4">
+                                    <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 text-white rounded-xl flex items-center justify-center font-bold text-lg">2</div>
+                                    <h3 class="text-2xl font-bold">Choose Platform & Tone</h3>
+                                </div>
+                                <p class="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    Select your target platform and desired tone. Each platform has unique requirements and audience expectations we optimize for.
+                                </p>
+                            </div>
+                            <div class="lg:w-1/2">
+                                <!-- Multiple mobile phones showing different social media platforms -->
+                                <img src="https://images.unsplash.com/photo-1611926653458-09294b3142bf?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400" alt="Social media platforms on mobile devices" class="rounded-2xl shadow-2xl w-full">
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3 -->
+                        <div class="flex flex-col lg:flex-row items-center gap-8">
+                            <div class="lg:w-1/2">
+                                <div class="flex items-center space-x-4 mb-4">
+                                    <div class="w-12 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 text-white rounded-xl flex items-center justify-center font-bold text-lg">3</div>
+                                    <h3 class="text-2xl font-bold">Get Perfect Captions</h3>
+                                </div>
+                                <p class="text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
+                                    Receive engaging captions with relevant hashtags. Copy, customize, and post to boost your social media engagement instantly.
+                                </p>
+                            </div>
+                            <div class="lg:w-1/2">
+                                <!-- Social media analytics dashboard showing increased engagement metrics -->
+                                <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400" alt="Social media analytics showing increased engagement" class="rounded-2xl shadow-2xl w-full">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Blog Section -->
+    <section id="blog" class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold mb-4">Latest from Our Blog</h2>
+                <p class="text-xl text-slate-600 dark:text-slate-300">
+                    Tips, trends, and insights to boost your social media game
+                </p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Blog Post 1 -->
+                <article class="group glass dark:glass-dark rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+                    <!-- Social media content creation workspace with computer and phone -->
+                    <img src="https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=250" alt="Social media content creation tips" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-6">
+                        <div class="flex items-center space-x-2 text-sm text-indigo-600 mb-3">
+                            <span class="bg-indigo-100 dark:bg-indigo-900 px-2 py-1 rounded-full">Tips</span>
+                            <span>5 min read</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3 group-hover:text-indigo-600 transition-colors">
+                            10 Caption Writing Tips That Actually Work
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-300 mb-4 line-clamp-3">
+                            Master the art of caption writing with these proven strategies that will boost your engagement and grow your following.
+                        </p>
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm text-slate-500">Dec 15, 2023</div>
+                            <button class="text-indigo-600 hover:text-indigo-700 font-medium flex items-center space-x-1">
+                                <span>Read More</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                
+                <!-- Blog Post 2 -->
+                <article class="group glass dark:glass-dark rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+                    <!-- Instagram analytics dashboard on mobile phone -->
+                    <img src="https://images.unsplash.com/photo-1562577309-2592ab84b1bc?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=250" alt="Instagram algorithm insights" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-6">
+                        <div class="flex items-center space-x-2 text-sm text-purple-600 mb-3">
+                            <span class="bg-purple-100 dark:bg-purple-900 px-2 py-1 rounded-full">Algorithm</span>
+                            <span>8 min read</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3 group-hover:text-purple-600 transition-colors">
+                            Instagram Algorithm Changes 2024
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-300 mb-4 line-clamp-3">
+                            Stay ahead of the latest Instagram algorithm updates and learn how to adapt your content strategy for maximum reach.
+                        </p>
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm text-slate-500">Dec 12, 2023</div>
+                            <button class="text-purple-600 hover:text-purple-700 font-medium flex items-center space-x-1">
+                                <span>Read More</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                
+                <!-- Blog Post 3 -->
+                <article class="group glass dark:glass-dark rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-2">
+                    <!-- Hashtag research and trending topics visualization -->
+                    <img src="https://images.unsplash.com/photo-1432888622747-4eb9a8efeb07?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=400&h=250" alt="Hashtag strategy and trending topics" class="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="p-6">
+                        <div class="flex items-center space-x-2 text-sm text-cyan-600 mb-3">
+                            <span class="bg-cyan-100 dark:bg-cyan-900 px-2 py-1 rounded-full">Strategy</span>
+                            <span>6 min read</span>
+                        </div>
+                        <h3 class="text-xl font-bold mb-3 group-hover:text-cyan-600 transition-colors">
+                            The Ultimate Hashtag Strategy Guide
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-300 mb-4 line-clamp-3">
+                            Learn how to research, select, and use hashtags effectively to increase your content's visibility and reach the right audience.
+                        </p>
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm text-slate-500">Dec 10, 2023</div>
+                            <button class="text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1">
+                                <span>Read More</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            </div>
+            
+            <div class="text-center mt-12">
+                <button class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-8 py-4 rounded-xl font-semibold hover:shadow-xl transition-all duration-300">
+                    View All Articles
+                </button>
+            </div>
+        </div>
+    </section>
+    
+    <!-- About Section -->
+    <section id="about" class="py-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-4xl mx-auto text-center">
+                <h2 class="text-3xl md:text-4xl font-bold mb-8">About CaptionBoost</h2>
+                <p class="text-xl text-slate-600 dark:text-slate-300 leading-relaxed mb-12">
+                    We're passionate about helping content creators and businesses succeed on social media. Our AI-powered platform makes it easy to create engaging captions and find the perfect hashtags for any post, saving you time and boosting your engagement.
+                </p>
+                
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div class="space-y-6 text-left">
+                        <div class="flex items-start space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center flex-shrink-0 mt-1">
+                                <i data-lucide="target" class="text-white w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Our Mission</h3>
+                                <p class="text-slate-600 dark:text-slate-300">
+                                    To democratize social media success by providing powerful, AI-driven tools that help anyone create compelling content.
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-start space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl flex items-center justify-center flex-shrink-0 mt-1">
+                                <i data-lucide="users" class="text-white w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold mb-2">Our Team</h3>
+                                <p class="text-slate-600 dark:text-slate-300">
+                                    A diverse group of AI researchers, social media experts, and product designers working together to build the future of content creation.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <!-- Diverse team collaborating in modern office setting -->
+                        <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&h=400" alt="CaptionBoost team collaborating" class="rounded-2xl shadow-2xl w-full">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Footer -->
+    <footer class="py-16 border-t border-white/10">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-8 mb-12">
+                <!-- Company Info -->
+                <div class="md:col-span-2">
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="zap" class="text-white w-5 h-5"></i>
+                        </div>
+                        <span class="text-xl font-bold gradient-text">CaptionBoost</span>
+                    </div>
+                    <p class="text-slate-600 dark:text-slate-300 mb-6 max-w-md">
+                        AI-powered caption generation for all your social media needs. Create engaging content that resonates with your audience and drives results.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center hover:bg-indigo-500 hover:text-white transition-colors">
+                            <i data-lucide="twitter" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center hover:bg-indigo-500 hover:text-white transition-colors">
+                            <i data-lucide="instagram" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 bg-slate-200 dark:bg-slate-700 rounded-lg flex items-center justify-center hover:bg-indigo-500 hover:text-white transition-colors">
+                            <i data-lucide="linkedin" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Quick Links -->
+                <div>
+                    <h3 class="font-semibold mb-4">Product</h3>
+                    <ul class="space-y-2 text-slate-600 dark:text-slate-300">
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Caption Generator</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Hashtag Tools</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Analytics</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">API Access</a></li>
+                    </ul>
+                </div>
+                
+                <!-- Support -->
+                <div>
+                    <h3 class="font-semibold mb-4">Support</h3>
+                    <ul class="space-y-2 text-slate-600 dark:text-slate-300">
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Help Center</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Contact Us</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Privacy Policy</a></li>
+                        <li><a href="#" class="hover:text-indigo-600 transition-colors">Terms of Service</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Bottom Bar -->
+            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-slate-600 dark:text-slate-300 text-sm">
+                    © 2023 CaptionBoost. All rights reserved.
+                </p>
+                <div class="flex items-center space-x-4 text-sm text-slate-600 dark:text-slate-300 mt-4 md:mt-0">
+                    <span>Made with ❤️ for creators</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Three.js Background
+        (function() {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ 
+                canvas: document.getElementById('three-canvas'),
+                alpha: true 
+            });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            
+            // Create floating geometric shapes
+            const shapes = [];
+            const geometries = [
+                new THREE.BoxGeometry(1, 1, 1),
+                new THREE.SphereGeometry(0.7, 16, 16),
+                new THREE.OctahedronGeometry(0.8, 0),
+                new THREE.TetrahedronGeometry(0.9, 0)
+            ];
+            
+            // Create materials with different colors
+            const materials = [
+                new THREE.MeshBasicMaterial({ 
+                    color: 0x6366f1, 
+                    transparent: true, 
+                    opacity: 0.6,
+                    wireframe: true 
+                }),
+                new THREE.MeshBasicMaterial({ 
+                    color: 0x8b5cf6, 
+                    transparent: true, 
+                    opacity: 0.4,
+                    wireframe: true 
+                }),
+                new THREE.MeshBasicMaterial({ 
+                    color: 0x06b6d4, 
+                    transparent: true, 
+                    opacity: 0.5,
+                    wireframe: true 
+                })
+            ];
+            
+            // Create floating shapes
+            for (let i = 0; i < 15; i++) {
+                const geometry = geometries[Math.floor(Math.random() * geometries.length)];
+                const material = materials[Math.floor(Math.random() * materials.length)];
+                const mesh = new THREE.Mesh(geometry, material);
+                
+                mesh.position.x = (Math.random() - 0.5) * 50;
+                mesh.position.y = (Math.random() - 0.5) * 50;
+                mesh.position.z = (Math.random() - 0.5) * 50;
+                
+                mesh.rotation.x = Math.random() * Math.PI;
+                mesh.rotation.y = Math.random() * Math.PI;
+                
+                // Store initial position and random properties
+                mesh.userData = {
+                    initialX: mesh.position.x,
+                    initialY: mesh.position.y,
+                    initialZ: mesh.position.z,
+                    rotationSpeed: {
+                        x: (Math.random() - 0.5) * 0.02,
+                        y: (Math.random() - 0.5) * 0.02,
+                        z: (Math.random() - 0.5) * 0.02
+                    },
+                    floatSpeed: Math.random() * 0.02 + 0.01
+                };
+                
+                shapes.push(mesh);
+                scene.add(mesh);
+            }
+            
+            camera.position.z = 30;
+            
+            // Mouse movement tracking
+            let mouseX = 0;
+            let mouseY = 0;
+            
+            document.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+            });
+            
+            // Animation loop
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                const time = Date.now() * 0.001;
+                
+                shapes.forEach((shape, index) => {
+                    // Floating animation
+                    shape.position.y = shape.userData.initialY + Math.sin(time * shape.userData.floatSpeed + index) * 2;
+                    shape.position.x = shape.userData.initialX + Math.cos(time * shape.userData.floatSpeed * 0.5 + index) * 1;
+                    
+                    // Rotation animation
+                    shape.rotation.x += shape.userData.rotationSpeed.x;
+                    shape.rotation.y += shape.userData.rotationSpeed.y;
+                    shape.rotation.z += shape.userData.rotationSpeed.z;
+                    
+                    // Mouse interaction - subtle parallax effect
+                    shape.position.x += mouseX * 0.5;
+                    shape.position.y += mouseY * 0.3;
+                });
+                
+                // Camera subtle movement
+                camera.position.x = mouseX * 2;
+                camera.position.y = mouseY * 1;
+                camera.lookAt(scene.position);
+                
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        })();
+        
+        // Cursor Follower
+        (function() {
+            const cursor = document.getElementById('cursor-follower');
+            let mouseX = 0, mouseY = 0;
+            let cursorX = 0, cursorY = 0;
+            
+            // Update mouse position
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+            });
+            
+            // Animate cursor follower
+            function animateCursor() {
+                const speed = 0.15;
+                cursorX += (mouseX - cursorX) * speed;
+                cursorY += (mouseY - cursorY) * speed;
+                
+                cursor.style.left = cursorX + 'px';
+                cursor.style.top = cursorY + 'px';
+                
+                requestAnimationFrame(animateCursor);
+            }
+            animateCursor();
+            
+            // Add hover effects to interactive elements
+            const interactiveElements = document.querySelectorAll('button, a, .cursor-hover');
+            
+            interactiveElements.forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    cursor.classList.add('cursor-hover');
+                });
+                
+                el.addEventListener('mouseleave', () => {
+                    cursor.classList.remove('cursor-hover');
+                });
+            });
+        })();
+        
+        // Theme Toggle
+        (function() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const html = document.documentElement;
+            
+            // Check for saved theme or default to light
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                html.classList.toggle('dark', savedTheme === 'dark');
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                html.classList.add('dark');
+            }
+            
+            themeToggle.addEventListener('click', () => {
+                html.classList.toggle('dark');
+                const isDark = html.classList.contains('dark');
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+                
+                // Update Three.js background opacity based on theme
+                // TODO: Implement theme-aware Three.js material updates
+            });
+        })();
+        
+        // Typing Animation for Hero Text
+        (function() {
+            const typingText = document.getElementById('typing-text');
+            const platforms = ['Instagram', 'TikTok', 'Twitter', 'LinkedIn', 'Facebook'];
+            let currentIndex = 0;
+            let currentChar = 0;
+            let isDeleting = false;
+            
+            function typeWriter() {
+                const currentPlatform = platforms[currentIndex];
+                
+                if (isDeleting) {
+                    typingText.textContent = currentPlatform.substring(0, currentChar - 1);
+                    currentChar--;
+                    
+                    if (currentChar === 0) {
+                        isDeleting = false;
+                        currentIndex = (currentIndex + 1) % platforms.length;
+                        setTimeout(typeWriter, 500);
+                        return;
+                    }
+                } else {
+                    typingText.textContent = currentPlatform.substring(0, currentChar + 1);
+                    currentChar++;
+                    
+                    if (currentChar === currentPlatform.length) {
+                        isDeleting = true;
+                        setTimeout(typeWriter, 2000);
+                        return;
+                    }
+                }
+                
+                setTimeout(typeWriter, isDeleting ? 50 : 100);
+            }
+            
+            // Start typing animation
+            setTimeout(typeWriter, 1000);
+        })();
+        
+        // Mobile Menu Toggle
+        (function() {
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+            
+            mobileMenuToggle.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+        })();
+        
+        // Tab System for Tool Section
+        (function() {
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTab = btn.getAttribute('data-tab');
+                    
+                    // Update button states
+                    tabBtns.forEach(b => {
+                        b.classList.remove('bg-gradient-to-r', 'from-indigo-500', 'to-purple-600', 'text-white');
+                        b.classList.add('hover:bg-white/10');
+                    });
+                    
+                    btn.classList.add('bg-gradient-to-r', 'from-indigo-500', 'to-purple-600', 'text-white');
+                    btn.classList.remove('hover:bg-white/10');
+                    
+                    // Show/hide tab contents
+                    tabContents.forEach(content => {
+                        content.classList.add('hidden');
+                    });
+                    
+                    document.getElementById(targetTab + '-tab').classList.remove('hidden');
+                });
+            });
+        })();
+        
+        // FAQ Accordion
+        (function() {
+            const faqItems = document.querySelectorAll('.faq-item');
+            
+            faqItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const answer = item.querySelector('.faq-answer');
+                    const icon = item.querySelector('[data-lucide="chevron-down"]');
+                    
+                    // Close other FAQs
+                    faqItems.forEach(otherItem => {
+                        if (otherItem !== item) {
+                            otherItem.querySelector('.faq-answer').classList.add('hidden');
+                            otherItem.querySelector('[data-lucide="chevron-down"]').style.transform = 'rotate(0deg)';
+                        }
+                    });
+                    
+                    // Toggle current FAQ
+                    answer.classList.toggle('hidden');
+                    icon.style.transform = answer.classList.contains('hidden') ? 'rotate(0deg)' : 'rotate(180deg)';
+                });
+            });
+        })();
+        
+        // Smooth scrolling for navigation links
+        (function() {
+            const navLinks = document.querySelectorAll('a[href^="#"]');
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href');
+                    const targetSection = document.querySelector(targetId);
+                    
+                    if (targetSection) {
+                        targetSection.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                        
+                        // Close mobile menu if open
+                        document.getElementById('mobile-menu').classList.add('hidden');
+                    }
+                });
+            });
+        })();
+        
+        // Intersection Observer for animations
+        (function() {
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate-fade-in-up');
+                    }
+                });
+            }, observerOptions);
+            
+            // Observe elements for animation
+            const animatedElements = document.querySelectorAll('.glass, .neumorphism, .testimonial-card, .pricing-card');
+            animatedElements.forEach(el => observer.observe(el));
+        })();
+        
+        // Performance optimization: Reduce motion for mobile devices
+        (function() {
+            const isMobile = window.innerWidth <= 768;
+            if (isMobile) {
+                // Reduce Three.js particle count and complexity
+                // TODO: Implement mobile-specific Three.js optimizations
+                
+                // Disable complex animations on mobile
+                document.body.style.setProperty('--animation-duration', '0.2s');
+            }
+        })();
+        
+        // TODO: Implement business logic for:
+        // - OpenAI API integration for caption generation
+        // - User authentication and subscription management  
+        // - Database integration for saving user preferences
+        // - Analytics tracking for user interactions
+        // - Form validation and error handling
+        // - Payment processing integration
+        // - Social media API integrations
+        // - Real-time hashtag trending data
+    </script>
+</body>
+</html>
